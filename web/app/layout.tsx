@@ -15,7 +15,6 @@ export const metadata: Metadata = {
   metadataBase: new URL(SITE.url),
   title: SITE.title,
   description: SITE.description,
-  alternates: { canonical: "/" },
   // public/manifest.json and its icons come from scripts/make-icons.py; app/favicon.ico and app/apple-icon.png too.
   manifest: "/manifest.json",
   openGraph: { type: "website", siteName: SITE.name, locale: "ko_KR", url: "/", title: SITE.title, description: SITE.description, images: [OG_IMAGE] },

@@ -57,6 +57,8 @@ export default function Studio() {
   const abortRef = useRef<AbortController | null>(null);
   // Latest pick(), for the page-wide drop listener registered once below.
   const pickRef = useRef<(f: File) => Promise<void>>(async () => {});
+  // Counts picks so a slow probe of an older file cannot replace a newer one.
+  const pickSeq = useRef(0);
 
   const busy = status === "loading" || status === "running";
 
@@ -64,6 +66,18 @@ export default function Studio() {
     import("@/lib/upscaler").then(({ detectGPU }) => detectGPU()).then((g) => setBackend(g.webgpu ? "webgpu" : "wasm"));
     return () => abortRef.current?.abort();
   }, []);
+
+  // Object URLs live exactly as long as the media/result that owns them, including on unmount.
+  useEffect(() => {
+    if (!media) return;
+    const url = media.url;
+    return () => URL.revokeObjectURL(url);
+  }, [media]);
+  useEffect(() => {
+    if (!result) return;
+    const url = result.url;
+    return () => URL.revokeObjectURL(url);
+  }, [result]);
 
   // Drop anywhere on the page, like PixelUp.
   useEffect(() => {
@@ -102,22 +116,29 @@ export default function Studio() {
   async function pick(file: File) {
     if (busy) return;
     clear();
+    const seq = ++pickSeq.current;
     const url = URL.createObjectURL(file);
     try {
+      let next: Media;
       if (file.type.startsWith("video/") || VIDEO_EXT.test(file.name)) {
         const { probeVideo } = await import("@/lib/video");
         const info = await probeVideo(file);
-        setMedia({ file, kind: "video", url, width: info.width, height: info.height, video: info });
+        next = { file, kind: "video", url, width: info.width, height: info.height, video: info };
       } else if (file.type.startsWith("image/") || IMAGE_EXT.test(file.name)) {
         const bmp = await createImageBitmap(file);
-        setMedia({ file, kind: "image", url, width: bmp.width, height: bmp.height });
+        next = { file, kind: "image", url, width: bmp.width, height: bmp.height };
         bmp.close();
       } else {
         throw new Error("지원하지 않는 파일 형식입니다");
       }
+      if (seq !== pickSeq.current) {
+        URL.revokeObjectURL(url); // a newer file was picked while this one was being read
+        return;
+      }
+      setMedia(next);
     } catch (e) {
       URL.revokeObjectURL(url);
-      setError(e instanceof Error ? e.message : String(e));
+      if (seq === pickSeq.current) setError(e instanceof Error ? e.message : String(e));
     }
   }
   useEffect(() => {
@@ -125,8 +146,7 @@ export default function Studio() {
   });
 
   function resetRun() {
-    if (result) URL.revokeObjectURL(result.url);
-    setResult(null);
+    setResult(null); // its object URL is revoked by the effect above
     setStatus("ready");
     setDetail("");
     setError("");
@@ -135,7 +155,6 @@ export default function Studio() {
 
   function clear() {
     resetRun();
-    if (media) URL.revokeObjectURL(media.url);
     setMedia(null);
   }
 
@@ -152,6 +171,7 @@ export default function Studio() {
       setDetail("AI 모델 준비 중");
       const { Upscaler } = await import("@/lib/upscaler");
       upscaler = await Upscaler.load(o.style, o.noise);
+      controller.signal.throwIfAborted(); // cancelled while the model was loading
       setBackend(upscaler.backend);
       setStatus("running");
       setProgress(0);
@@ -170,7 +190,7 @@ export default function Studio() {
         await upscaler.run(sctx.getImageData(0, 0, media.width, media.height), scale, out, (done, total) => {
           setProgress(done / total);
           setDetail(`${done}/${total} 구간 · ${eta(started, done / total)}`);
-        });
+        }, controller.signal);
         const blob = await out.convertToBlob({ type: "image/png" });
         setResult({ url: URL.createObjectURL(blob), name: `${base}_x${scale}.png`, width: outW, height: outH });
       } else {
@@ -488,7 +508,6 @@ function JobCard(props: {
           <button
             type="button"
             onClick={props.onCancel}
-            disabled={media.kind === "image"}
             className={`${btn} w-full border border-line font-medium hover:bg-surface-muted disabled:opacity-40`}
           >
             취소

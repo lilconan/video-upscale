@@ -60,13 +60,27 @@ export class Upscaler {
 
   static async load(style: Style, noise: Noise): Promise<Upscaler> {
     const [ort, gpu] = await Promise.all([loadOrt(), detectGPU()]);
-    const backend: Backend = gpu.webgpu ? "webgpu" : "wasm";
-    // fp16 halves the download and roughly doubles WebGPU throughput where shader-f16 exists.
-    const session = await ort.InferenceSession.create(modelUrl(style, noise, gpu.webgpu && gpu.fp16), {
-      executionProviders: [backend],
-      graphOptimizationLevel: "all",
-    });
-    return new Upscaler(ort, session, backend);
+    // Fastest first: fp16 halves the download and speeds up WebGPU where shader-f16 exists. Some devices
+    // report an adapter but cannot build the session (driver or kernel gaps), so fall back to fp32 and
+    // then to the CPU instead of failing.
+    const attempts: [Backend, boolean][] = gpu.webgpu
+      ? gpu.fp16
+        ? [["webgpu", true], ["webgpu", false], ["wasm", false]]
+        : [["webgpu", false], ["wasm", false]]
+      : [["wasm", false]];
+    let lastError: unknown;
+    for (const [backend, fp16] of attempts) {
+      try {
+        const session = await ort.InferenceSession.create(modelUrl(style, noise, fp16), {
+          executionProviders: [backend],
+          graphOptimizationLevel: "all",
+        });
+        return new Upscaler(ort, session, backend);
+      } catch (e) {
+        lastError = e;
+      }
+    }
+    throw lastError;
   }
 
   async dispose() {
@@ -82,6 +96,7 @@ export class Upscaler {
     scale: Scale,
     dst: OffscreenCanvas | HTMLCanvasElement,
     onTile?: (done: number, total: number) => void,
+    signal?: AbortSignal,
   ): Promise<void> {
     const { width: w, height: h, data } = src;
     const ctx = dst.getContext("2d") as CanvasRenderingContext2D | OffscreenCanvasRenderingContext2D;
@@ -103,6 +118,7 @@ export class Upscaler {
 
     for (let ty = 0; ty < rows; ty++) {
       for (let tx = 0; tx < cols; tx++) {
+        signal?.throwIfAborted(); // cancellation is checked between tiles
         const x0 = tx * TW;
         const y0 = ty * TH;
         const tw = Math.min(TW, w - x0);

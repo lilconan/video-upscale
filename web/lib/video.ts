@@ -67,6 +67,7 @@ export async function upscaleVideo(
 ): Promise<Blob> {
   const outW = evenDown(info.width * scale);
   const outH = evenDown(info.height * scale);
+  signal?.throwIfAborted();
 
   const input = new Input({ source: new BlobSource(file), formats: ALL_FORMATS });
   const output = new Output({ format: new Mp4OutputFormat({ fastStart: "in-memory" }), target: new BufferTarget() });
@@ -91,7 +92,7 @@ export async function upscaleVideo(
       process: async (sample: VideoSample) => {
         sample.draw(frameCtx, 0, 0, info.width, info.height);
         const pixels = frameCtx.getImageData(0, 0, info.width, info.height);
-        await upscaler.run(pixels, scale, outCanvas);
+        await upscaler.run(pixels, scale, outCanvas, undefined, signal);
         frame++;
         const secs = (performance.now() - started) / 1000;
         onProgress({ frame, totalFrames: info.frames, fps: frame / secs });
@@ -107,6 +108,9 @@ export async function upscaleVideo(
   const abort = () => void conversion.cancel();
   signal?.addEventListener("abort", abort);
   try {
+    // A signal that fired before the listener was attached (e.g. during Conversion.init) never
+    // dispatches "abort" again, so check it here instead of converting the whole video.
+    signal?.throwIfAborted();
     await conversion.execute();
   } finally {
     signal?.removeEventListener("abort", abort);

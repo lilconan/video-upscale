@@ -1,5 +1,9 @@
+import type { Metadata } from "next";
 import Container from "@/components/Container";
 import Studio from "@/components/Studio";
+
+// Canonical lives on the page, not the root layout, so the 404 page does not point at the home page.
+export const metadata: Metadata = { alternates: { canonical: "/" } };
 
 export default function Home() {
   return (

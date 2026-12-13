@@ -4,5 +4,6 @@ import { SITE } from "@/lib/site";
 export const dynamic = "force-static";
 
 export default function sitemap(): MetadataRoute.Sitemap {
-  return [{ url: `${SITE.url}/`, changeFrequency: "monthly", priority: 1 }];
+  // Same form as the home page's canonical (Next.js renders "/" without a trailing slash).
+  return [{ url: SITE.url, changeFrequency: "monthly", priority: 1 }];
 }
