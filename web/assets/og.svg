@@ -1,0 +1,25 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="630" viewBox="0 0 1200 630">
+  <!-- Source of public/og.png (rendered by scripts/render-og.py). -->
+  <defs>
+    <linearGradient id="g" x1="0" y1="1" x2="1" y2="0">
+      <stop offset="0" stop-color="#ff9a3d"/>
+      <stop offset="0.55" stop-color="#ff5f7e"/>
+      <stop offset="1" stop-color="#e0459b"/>
+    </linearGradient>
+    <linearGradient id="gh" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#ff9a3d"/>
+      <stop offset="0.55" stop-color="#ff5f7e"/>
+      <stop offset="1" stop-color="#e0459b"/>
+    </linearGradient>
+  </defs>
+  <rect width="1200" height="630" fill="#f6f6f7"/>
+  <g transform="translate(96 132) scale(3.2)">
+    <rect x="1" y="13" width="8" height="8" rx="2" fill="url(#g)" opacity="0.55"/>
+    <rect x="6" y="1" width="15" height="15" rx="3.5" fill="url(#g)"/>
+    <path d="M11.5 5.5v6l5-3z" fill="#fff"/>
+  </g>
+  <text x="186" y="191" font-family="Apple SD Gothic Neo" font-size="46" font-weight="800" letter-spacing="5" fill="#18181b">FRAME<tspan fill="url(#gh)">UP</tspan></text>
+  <text x="96" y="330" font-family="Apple SD Gothic Neo" font-size="66" font-weight="700" fill="#18181b">흐린 영상을 <tspan fill="url(#gh)">선명하게</tspan> 키우는</text>
+  <text x="96" y="415" font-family="Apple SD Gothic Neo" font-size="66" font-weight="700" fill="#18181b">AI 업스케일러</text>
+  <text x="96" y="495" font-family="Apple SD Gothic Neo" font-size="30" fill="#6b6b76">동영상·이미지 최대 4배 확대 · 무료 · 서버로 업로드하지 않음</text>
+</svg>

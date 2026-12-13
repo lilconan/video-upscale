@@ -1,7 +1,7 @@
 // In-browser super-resolution with onnxruntime-web (WebGPU, falling back to WASM).
 // Everything runs on the visitor's own device; our server only serves the model file.
 
-import * as ort from "onnxruntime-web/webgpu";
+import type * as Ort from "onnxruntime-web";
 
 export type Style = "photo" | "anime";
 export type Noise = -1 | 0 | 1 | 2 | 3;
@@ -14,8 +14,23 @@ const MODEL_SCALE = 4;
 const MAX_TILE = 512;
 const PAD = 12;
 
-ort.env.wasm.wasmPaths = "/ort/";
-ort.env.wasm.numThreads = 1; // threads need cross-origin isolation; WebGPU does the heavy lifting anyway
+// The runtime is served from public/ort/<version>/ (scripts/copy-ort.mjs), not bundled.
+const ORT_DIR = `/ort/${process.env.NEXT_PUBLIC_ORT_VERSION}/`;
+let ortPromise: Promise<typeof Ort> | null = null;
+
+function loadOrt(): Promise<typeof Ort> {
+  ortPromise ??= (import(/* webpackIgnore: true */ /* turbopackIgnore: true */ `${ORT_DIR}ort.webgpu.min.mjs`) as Promise<typeof Ort>)
+    .then((ort) => {
+      ort.env.wasm.wasmPaths = ORT_DIR;
+      ort.env.wasm.numThreads = 1; // threads need cross-origin isolation; WebGPU does the heavy lifting anyway
+      return ort;
+    })
+    .catch((e) => {
+      ortPromise = null; // let the next attempt retry a failed download
+      throw e;
+    });
+  return ortPromise;
+}
 
 export function modelUrl(style: Style, noise: Noise, fp16: boolean): string {
   // The anime model has no noise variants; it already denoises strongly.
@@ -38,19 +53,20 @@ export async function detectGPU(): Promise<GPUInfo> {
 
 export class Upscaler {
   private constructor(
-    private session: ort.InferenceSession,
+    private ort: typeof Ort,
+    private session: Ort.InferenceSession,
     readonly backend: Backend,
   ) {}
 
   static async load(style: Style, noise: Noise): Promise<Upscaler> {
-    const gpu = await detectGPU();
+    const [ort, gpu] = await Promise.all([loadOrt(), detectGPU()]);
     const backend: Backend = gpu.webgpu ? "webgpu" : "wasm";
     // fp16 halves the download and roughly doubles WebGPU throughput where shader-f16 exists.
     const session = await ort.InferenceSession.create(modelUrl(style, noise, gpu.webgpu && gpu.fp16), {
       executionProviders: [backend],
       graphOptimizationLevel: "all",
     });
-    return new Upscaler(session, backend);
+    return new Upscaler(ort, session, backend);
   }
 
   async dispose() {
@@ -105,7 +121,7 @@ export class Upscaler {
           }
         }
 
-        const feeds = { input: new ort.Tensor("float32", input, [1, 3, INH, INW]) };
+        const feeds = { input: new this.ort.Tensor("float32", input, [1, 3, INH, INW]) };
         const result = await this.session.run(feeds);
         const out = result.output.data as Float32Array;
         result.output.dispose();

@@ -1,0 +1,16 @@
+# Cloudflare Pages response headers (https://developers.cloudflare.com/pages/configuration/headers/).
+# Pages revalidates every file by default; files whose URL changes with their content are cached for good.
+
+/*
+  X-Content-Type-Options: nosniff
+  Referrer-Policy: strict-origin-when-cross-origin
+
+# Hashed build output.
+/_next/static/*
+  Cache-Control: public, max-age=31536000, immutable
+
+# onnxruntime-web runtime, served from a folder named after its version (scripts/copy-ort.mjs).
+/ort/*
+  Cache-Control: public, max-age=31536000, immutable
+
+# Model files keep fixed names, so they are revalidated (ETag) instead of cached for good.
