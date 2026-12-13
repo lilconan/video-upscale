@@ -6,7 +6,7 @@
 |---|---|
 | 사이트 주소 | https://frameup-ai.pages.dev (`frameup.pages.dev`는 다른 사람이 쓰고 있음) |
 | GitHub | `lilconan/video-upscale` (비공개), 브랜치 `main` |
-| Cloudflare Pages 프로젝트 | `frameup-ai` |
+| Cloudflare Pages 프로젝트 | `frameup-ai` (Git 연결, main에 push하면 자동 배포. 2026-12-13 첫 배포) |
 | Framework preset | None |
 | Root directory | `web` (저장소 루트가 아니라 하위 폴더) |
 | Build command | `npm run build` |
@@ -37,6 +37,8 @@
 - 캐시 헤더: `curl -sI https://frameup-ai.pages.dev/ort/1.20.1/ort.webgpu.min.mjs | grep -i cache-control`
 
 ## 남은 일
+
+- 2026-12-13 첫 배포 확인함: 홈·robots·sitemap·og.png 200, 없는 주소 404, `/ort/1.20.1/*` 1년 캐시, 실제 사이트에서 이미지 확대 동작.
 
 - 2026-12-13 서치 콘솔·네이버 서치어드바이저에 사이트를 등록하고 사이트맵을 제출합니다(`register-search` 스킬).
 - 2026-12-13 방문 통계(GA4, Cloudflare Web Analytics)는 아직 없습니다. 붙이면 개인정보처리방침 페이지도 함께 만들어야 합니다(`setup-analytics` 스킬).
