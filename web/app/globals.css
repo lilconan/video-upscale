@@ -1,26 +1,47 @@
 @import "tailwindcss";
 
+/* Same tokens as PixelUp (image_upscale/app/globals.css): light theme only. */
 :root {
-  --background: #ffffff;
-  --foreground: #171717;
+  color-scheme: light;
+  --bg: #f6f6f7;
+  --surface: #ffffff;
+  --surface-muted: #f1f1f3;
+  --text: #18181b;
+  --text-muted: #6b6b76;
+  --border: #e7e7ea;
+  --accent-1: #ff9a3d;
+  --accent-2: #ff5f7e;
+  --accent-3: #e0459b;
+  --accent-solid: #f2547f;
+  --accent-gradient: linear-gradient(100deg, var(--accent-1) 0%, var(--accent-2) 55%, var(--accent-3) 100%);
 }
 
 @theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
-}
-
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
-  }
+  --color-bg: var(--bg);
+  --color-surface: var(--surface);
+  --color-surface-muted: var(--surface-muted);
+  --color-ink: var(--text);
+  --color-muted: var(--text-muted);
+  --color-line: var(--border);
+  --color-accent: var(--accent-solid);
+  --font-sans: var(--font-inter), "Apple SD Gothic Neo", "Noto Sans KR", "Malgun Gothic", system-ui, -apple-system,
+    "Segoe UI", sans-serif;
 }
 
 body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+  background: var(--bg);
+  color: var(--text);
+  font-family: var(--font-sans);
+  word-break: keep-all;
+}
+
+.text-gradient {
+  background: var(--accent-gradient);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+
+.bg-gradient {
+  background: var(--accent-gradient);
 }

@@ -1,29 +1,25 @@
-import type { Metadata } from "next";
-import { Geist, Geist_Mono } from "next/font/google";
+import type { Metadata, Viewport } from "next";
+import { Inter } from "next/font/google";
+import SiteFooter from "@/components/SiteFooter";
+import SiteHeader from "@/components/SiteHeader";
 import "./globals.css";
 
-const geistSans = Geist({
-  variable: "--font-geist-sans",
-  subsets: ["latin"],
-});
-
-const geistMono = Geist_Mono({
-  variable: "--font-geist-mono",
-  subsets: ["latin"],
-});
+const inter = Inter({ variable: "--font-inter", subsets: ["latin"] });
 
 export const metadata: Metadata = {
-  title: "AI 화질 개선 - 무료 이미지·동영상 업스케일",
-  description: "업로드 없이 내 기기에서 바로 처리하는 무료 AI 이미지·동영상 확대와 노이즈 제거",
+  title: "무료 AI 동영상·이미지 업스케일러 | FRAMEUP",
+  description: "업로드 없이 내 기기에서 바로 처리하는 무료 AI 동영상·이미지 확대와 노이즈 제거",
 };
+export const viewport: Viewport = { themeColor: "#f6f6f7" };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
-    <html
-      lang="ko"
-      className={`${geistSans.variable} ${geistMono.variable} h-full antialiased`}
-    >
-      <body className="min-h-full flex flex-col">{children}</body>
+    <html lang="ko">
+      <body className={`${inter.variable} antialiased`}>
+        <SiteHeader />
+        <main className="pt-10">{children}</main>
+        <SiteFooter />
+      </body>
     </html>
   );
 }
